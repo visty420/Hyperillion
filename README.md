@@ -1,4 +1,4 @@
-# Twelve Parsecs
+# Hyperillion
 
 A daily fan-made Star Wars trivia game. Seven prompts, 25 seconds each: the rarer your correct answer, the farther you fly, up to 7,000 parsecs.
 

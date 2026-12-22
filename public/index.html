@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Twelve Parsecs</title>
+<title>Hyperillion</title>
 <meta name="description" content="Daily fan-made Star Wars trivia: the rarer your answer, the farther you fly.">
 <meta name="claude:search" content="A daily fan-made Star Wars trivia game. You get seven prompts with 25 seconds each, and rarer correct answers carry your ship farther, up to 7,000 parsecs. It has a shared daily flight, unlimited free flights and a stats panel that compares you with other players. A dark angular interceptor with red engines climbs without a cut from coral dunes through clouds, moons and asteroids into deep space. Rare-answer trivia, similar to Krillion.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -36,7 +36,7 @@ header p{font-size:14px}
 <canvas id="sky" aria-hidden="true"></canvas>
 <div id="app">
 <header>
-  <div><h1>Twelve Parsecs</h1><p>Fan-made Star Wars trivia</p></div>
+  <div><h1>Hyperillion</h1><p>Fan-made Star Wars trivia</p></div>
   <div id="dist"><div class="num" id="km">0</div><p>of 7,000 parsecs</p><p id="hi" hidden></p></div>
 </header>
 <style>
@@ -230,7 +230,7 @@ $('tiers').innerHTML=T.map(t=>`<li><span>${t[0]}</span><b style="width:${t[1]}%;
 $('bDay').onclick=()=>{const n=today();if(S.done?.day===n){G=S.done;finish()}else{G=S.run?.day===n?S.run:{q:dayQ(n),r:[],day:n};keep();step()}};
 $('bFree').onclick=$('again').onclick=free;$('back').onclick=$('sBack').onclick=home;$('bStats').onclick=()=>stats();$('cmpB').onclick=()=>stats(G.day);$('sRe').onclick=()=>stats(sd);$('dPrev').onclick=()=>stats(sd-1);$('dNext').onclick=()=>stats(sd+1);$('next').onclick=step;$('skip').onclick=()=>close(null);
 $('f').onsubmit=e=>{e.preventDefault();const v=$('ans').value.trim();if(!v||Date.now()>end)return;const a=find(G.q[G.r.length],v);if(a)close(a);else{$('msg').textContent=`“${v}” isn't on the list. Try another.`;$('ans').select()}};
-$('copy').onclick=async()=>{const s=`Twelve Parsecs${G.day?' '+new Date(G.day*864e5).toLocaleDateString('en-GB',{timeZone:'UTC'}):' (free flight)'}\n${G.r.map(x=>x.t<0?'⬛':T[x.t][3]).join('')}\n${ro(pts(G)*10)} / 7,000 parsecs`;try{await navigator.clipboard.writeText(s);$('copy').textContent='Copied'}catch{$('en').textContent=s}};
+$('copy').onclick=async()=>{const s=`Hyperillion${G.day?' '+new Date(G.day*864e5).toLocaleDateString('en-GB',{timeZone:'UTC'}):' (free flight)'}\n${G.r.map(x=>x.t<0?'⬛':T[x.t][3]).join('')}\n${ro(pts(G)*10)} / 7,000 parsecs`;try{await navigator.clipboard.writeText(s);$('copy').textContent='Copied'}catch{$('en').textContent=s}};
 const start=d=>{home();requestAnimationFrame(frame);if(d?.v==='st')stats();else if(d?.G){G=d.G;if(d.v==='end')finish();else if(d.v==='res')show();else if(d.v==='ask'){ask();end=Date.now()+d.left;$('ans').value=d.t||''}p=goal}};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({G,left,t:$('ans').value,v:!$('st').hidden?'st':!G?'home':!$('end').hidden?'end':$('ask').hidden?'res':'ask'}));
 hot?.ready?hot.ready(start):start(hot?.data);
