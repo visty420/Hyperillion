@@ -1,0 +1,21 @@
+{
+  "name": "Hyperillion",
+  "short_name": "Hyperillion",
+  "description": "Free daily Star Wars trivia game. Seven prompts, 25 seconds each: the rarer your answer, the farther you fly. No download, no sign-up.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c1b26",
+  "theme_color": "#c4585f",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

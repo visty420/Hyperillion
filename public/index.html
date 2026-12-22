@@ -2,9 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hyperillion</title>
-<meta name="description" content="Daily fan-made Star Wars trivia: the rarer your answer, the farther you fly.">
+<title>Hyperillion: daily Star Wars trivia where rare answers win</title>
+<meta name="description" content="Free daily Star Wars trivia game. Seven prompts, 25 seconds each: the rarer your answer, the farther you fly. No download, no sign-up.">
 <meta name="claude:search" content="A daily fan-made Star Wars trivia game. You get seven prompts with 25 seconds each, and rarer correct answers carry your ship farther, up to 7,000 parsecs. It has a shared daily flight, unlimited free flights and a stats panel that compares you with other players. A dark angular interceptor with red engines climbs without a cut from a domed desert spaceport through clouds, moons and asteroids into deep space. Rare-answer trivia, similar to Krillion.">
+<!--seo-->
+<link rel="canonical" href="https://hyperillion.outer-rim-games.workers.dev/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Hyperillion"><meta property="og:url" content="https://hyperillion.outer-rim-games.workers.dev/">
+<meta property="og:title" content="Hyperillion: daily Star Wars trivia where rare answers win"><meta property="og:description" content="Free daily Star Wars trivia game. Seven prompts, 25 seconds each: the rarer your answer, the farther you fly. No download, no sign-up.">
+<meta property="og:image" content="https://hyperillion.outer-rim-games.workers.dev/share.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A dark angular ship flying over a desert spaceport and its garrison at sunset, with the name Hyperillion">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#c4585f">
+<link rel="manifest" href="site.webmanifest">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "Hyperillion", "url": "https://hyperillion.outer-rim-games.workers.dev/", "image": "https://hyperillion.outer-rim-games.workers.dev/share.png", "description": "Free daily Star Wars trivia game. Seven prompts, 25 seconds each: the rarer your answer, the farther you fly. No download, no sign-up.", "applicationCategory": "GameApplication", "genre": ["Trivia", "Word game"], "operatingSystem": "Any modern web browser", "browserRequirements": "Requires JavaScript", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<!--/seo-->
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -78,7 +88,8 @@ input{flex:1 1 220px;font:600 18px Sora,sans-serif;padding:12px 14px;min-height:
     <div class="row"><button class="main" id="bDay">Today's flight</button><button id="bFree">Free flight</button><button id="bStats">Stats</button></div>
     <ul class="tiers" id="tiers"></ul>
     <p class="small" id="stats"></p>
-    <p class="small">Rarity is hand-estimated, not counted from other players. Small typos are fine. Unofficial, not affiliated with Lucasfilm or Disney. Version 13.</p>
+    <p class="small">Rarity is hand-estimated, not counted from other players. Small typos are fine. Unofficial, not affiliated with Lucasfilm or Disney. Version 14.</p>
+    <p class="small"><a href="https://hyperillion.outer-rim-games.workers.dev/how-to-play" style="color:inherit;display:inline-block;padding:6px 0">How to play, scoring and tips</a></p>
   </section>
   <section id="play" hidden>
     <div class="dots" id="dots"></div>
@@ -378,7 +389,7 @@ $('tiers').innerHTML=T.map(t=>`<li><span>${t[0]}</span><b style="width:${t[1]}%;
 $('bDay').onclick=()=>{const n=today();if(S.done?.day===n){G=S.done;finish()}else{G=S.run?.day===n?S.run:{q:dayQ(n),r:[],day:n};keep();step()}};
 $('bFree').onclick=$('again').onclick=free;$('back').onclick=$('sBack').onclick=home;const moveText=()=>{$('tMove').textContent='Animations '+(calm?'off':'on');$('bMove').setAttribute('aria-pressed',!calm)};moveText();$('bMove').onclick=()=>{calm=S.calm=!calm;save();moveText();if(calm&&F)F.fast=true};const soundText=()=>{$('tSound').textContent='Sound '+(S.mute?'off':'on');$('bSound').setAttribute('aria-pressed',!S.mute)};soundText();$('bSound').onclick=()=>{S.mute=!S.mute;save();soundText();sfx.volume();if(!S.mute)sfx.line(3)};$('bStats').onclick=()=>stats();$('cmpB').onclick=()=>stats(G.day);$('sRe').onclick=()=>stats(sd);$('dPrev').onclick=()=>stats(sd-1);$('dNext').onclick=()=>stats(sd+1);$('next').onclick=step;$('skip').onclick=()=>close(null);$('skipF').onclick=()=>{if(F)F.fast=true};addEventListener('keydown',e=>{if(F&&!e.target.closest?.('#opts')&&(e.key==='Enter'||e.key===' '||e.key==='Escape')&&!e.repeat&&F.at&&performance.now()-F.at>250){e.preventDefault();F.fast=true}});
 $('f').onsubmit=e=>{e.preventDefault();const v=$('ans').value.trim();if(!v||Date.now()>end)return;const a=find(G.q[G.r.length],v);if(a)close(a);else{sfx.nope();$('msg').textContent=`“${v}” isn't on the list. Try another.`;$('ans').select()}};
-$('copy').onclick=async()=>{const s=`Hyperillion${G.day?' '+new Date(G.day*864e5).toLocaleDateString('en-GB',{timeZone:'UTC'}):' (free flight)'}\n${G.r.map(x=>x.t<0?'⬛':T[x.t][3]).join('')}\n${ro(pts(G)*10)} / 7,000 parsecs`;try{await navigator.clipboard.writeText(s);$('copy').textContent='Copied'}catch{$('en').textContent=s}};
+$('copy').onclick=async()=>{const s=`Hyperillion${G.day?' '+new Date(G.day*864e5).toLocaleDateString('en-GB',{timeZone:'UTC'}):' (free flight)'}\n${G.r.map(x=>x.t<0?'⬛':T[x.t][3]).join('')}\n${ro(pts(G)*10)} / 7,000 parsecs\nhttps://hyperillion.outer-rim-games.workers.dev`;try{await navigator.clipboard.writeText(s);$('copy').textContent='Copied'}catch{$('en').textContent=s}};
 const start=d=>{size();home();requestAnimationFrame(frame);if(d?.v==='st')stats();else if(d?.G){G=d.G;if(d.v==='end')finish();else if(d.v==='res')show();else if(d.v==='ask'){ask();end=Date.now()+d.left;$('ans').value=d.t||''}p=goal}};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({G,left,t:$('ans').value,v:!$('st').hidden?'st':!G?'home':!$('end').hidden?'end':$('ask').hidden?'res':'ask'}));
 hot?.ready?hot.ready(start):start(hot?.data);

@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://hyperillion.outer-rim-games.workers.dev/sitemap.xml
