@@ -1,6 +1,9 @@
 import {DurableObject} from 'cloudflare:workers';
 import {T, find, dayQ} from '../public/rules.js';
 
+// Google Search Console ownership file. Served here because static .html paths redirect to the extensionless URL.
+const GOOGLE = 'googlef86f586403ebf774.html';
+
 const json = (body, status = 200) => Response.json(body, {status, headers: {'cache-control': 'no-store'}});
 
 // One Durable Object per day keeps that day's results in its own SQLite database.
@@ -53,6 +56,7 @@ const score = (day, r) => {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/' + GOOGLE) return new Response('google-site-verification: ' + GOOGLE, {headers: {'content-type': 'text/html; charset=utf-8'}});
     if (url.pathname !== '/api/day') return url.pathname.startsWith('/api/') ? json({error: 'not found'}, 404) : env.ASSETS.fetch(req);
     if (req.method !== 'POST') return json({error: 'use POST'}, 405);
     const {success} = await env.LIMIT.limit({key: req.headers.get('cf-connecting-ip') || 'local'});
