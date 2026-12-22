@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twelve Parsecs</title>
+<meta name="description" content="Daily fan-made Star Wars trivia: the rarer your answer, the farther you fly.">
+<meta name="claude:search" content="A daily fan-made Star Wars trivia game. You get seven prompts with 25 seconds each, and rarer correct answers carry your ship farther, up to 7,000 parsecs. It has a shared daily flight, unlimited free flights and a stats panel that compares you with other players. A dark angular interceptor with red engines climbs without a cut from coral dunes through clouds, moons and asteroids into deep space. Rare-answer trivia, similar to Krillion.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Unbounded:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--bone:#fff4e6;--ink:#2b1531;--soft:#6b4f68;--coral:#b93a1e;--line:#e5cdbb;--night:#0c1b26}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Unbounded,Sora,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:600 16px/1.2 Sora,sans-serif;min-height:48px;padding:12px 20px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.main{background:var(--coral);border-color:var(--coral);color:#fff}
+button.main:hover{background:#962c14}
+:focus-visible{outline:3px solid #0a7d8c;outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#sky{position:fixed;inset:0;width:100%;height:100%}
+#app{position:relative;min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:18px max(16px,4vw) max(20px,4vw)}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;color:#fff;text-shadow:0 1px 8px #2b153199}
+header h1{font-size:clamp(18px,3vw,26px)}
+header p{font-size:14px}
+#dist{text-align:right}
+#dist .num{font-size:clamp(24px,5vw,44px);font-variant-numeric:tabular-nums}
+#panel{background:var(--bone);border-radius:22px;padding:clamp(18px,3vw,32px);width:min(100%,620px);margin-top:clamp(150px,27vh,230px);box-shadow:0 10px 0 #2b153155}
+</style>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="app">
+<header>
+  <div><h1>Twelve Parsecs</h1><p>Fan-made Star Wars trivia</p></div>
+  <div id="dist"><div class="num" id="km">0</div><p>of 7,000 parsecs</p><p id="hi" hidden></p></div>
+</header>
+<style>
+@keyframes in{from{opacity:0;transform:translateY(12px)}}#panel section,#ask,#res{animation:in .45s cubic-bezier(.2,.7,.2,1)}
+#panel h2{font-size:clamp(22px,4vw,32px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.dots{display:flex;gap:6px;margin-bottom:16px}.dots i{flex:1;height:8px;border-radius:4px;background:var(--line)}.dots i.now{background:var(--ink)}
+.lead{margin-top:12px;max-width:56ch}.small{font-size:14px;color:var(--soft);margin-top:14px}
+.tiers{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:6px}
+.tiers li{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 36px;gap:10px;align-items:center;font-size:14px}
+.tiers b{height:12px;border-radius:6px;display:block}.tiers span:last-child{text-align:right;font-weight:700}
+#time{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:16px 0 6px}#time i{display:block;height:100%;width:100%;background:#0a7d8c;transform-origin:left}#time.low i{background:var(--coral)}
+form{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+input{flex:1 1 220px;font:600 18px Sora,sans-serif;padding:12px 14px;min-height:50px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
+#msg{min-height:24px;margin-top:8px;font-size:15px;color:var(--coral);font-weight:600}
+.got{display:flex;gap:16px;align-items:center;margin-top:16px;padding:16px;border-radius:14px;color:#fff}.got .num{font-size:38px}.got strong{display:block;font-size:19px}
+.sum{list-style:none;padding:0;margin:16px 0 0}.sum li{display:grid;grid-template-columns:14px minmax(0,1fr) 40px;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.sum i{width:14px;height:14px;border-radius:4px;margin-top:5px}.sum b{text-align:right}.sum small{display:block;color:var(--soft);font-size:13px}
+</style>
+<main id="panel">
+  <section id="home">
+    <h2>The rarer your answer, the farther you fly</h2>
+    <p class="lead">Seven prompts, 25 seconds each. Your first accepted answer counts. If one isn't recognised, keep trying until the clock runs out.</p>
+    <div class="row"><button class="main" id="bDay">Today's flight</button><button id="bFree">Free flight</button><button id="bStats">Stats</button></div>
+    <ul class="tiers" id="tiers"></ul>
+    <p class="small" id="stats"></p>
+    <p class="small">Rarity is hand-estimated, not counted from other players. Small typos are fine. Unofficial, not affiliated with Lucasfilm or Disney.</p>
+  </section>
+  <section id="play" hidden>
+    <div class="dots" id="dots"></div>
+    <h2 id="q"></h2>
+    <div id="ask">
+      <div id="time"><i id="bar"></i></div><p class="small" id="sec" style="margin:0"></p>
+      <form id="f"><input id="ans" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Your answer" placeholder="Type an answer"><button class="main">Launch</button><button type="button" id="skip">Skip</button></form>
+      <p id="msg" role="status"></p>
+    </div>
+    <div id="res" hidden>
+      <div class="got" id="got" role="status"><span class="num" id="gp"></span><span><strong id="gt"></strong><span id="ga"></span></span></div>
+      <p class="lead" id="more"></p>
+      <div class="row"><button class="main" id="next">Next</button></div>
+    </div>
+  </section>
+  <section id="end" hidden>
+    <h2 id="eh"></h2>
+    <p class="lead" id="cmp" role="status"></p>
+    <ul class="sum" id="sum"></ul>
+    <div class="row"><button class="main" id="cmpB">Compare</button><button id="again">Free flight</button><button id="copy">Copy result</button><button id="back">Home</button></div>
+    <p class="small" id="en"></p>
+  </section>
+<style>
+.nav{display:flex;gap:8px;align-items:center;margin-top:14px}.nav b{flex:1;text-align:center}.nav button{padding:8px 14px;min-height:44px}.nav button:disabled{opacity:.35;cursor:default}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}.figs .num{font-size:clamp(17px,3.4vw,23px)}.figs span{display:block;font-size:13px;color:var(--soft);margin-top:4px}
+#hist{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;margin-top:18px}#hist div{text-align:center;font-size:13px}#hist i{display:block;border-radius:6px 6px 0 0;background:#b7a3b0;margin:4px 0}#hist .you i{background:var(--coral)}#hist .you{font-weight:700}
+#st h3{font-size:17px;margin:26px 0 0}#st .sum li{grid-template-columns:14px minmax(0,1fr) auto}#st .sum b{font-size:14px}
+</style>
+  <section id="st" hidden>
+    <h2>Pilot stats</h2>
+    <div class="nav"><button id="dPrev" aria-label="Previous day">‹</button><b id="dName"></b><button id="dNext" aria-label="Next day">›</button></div>
+    <p class="lead" id="sMsg" role="status"></p>
+    <div id="hist" role="img"></div>
+    <div class="figs" id="dayF"></div>
+    <div id="sPr"><h3>Prompt by prompt</h3><ul class="sum" id="sQ"></ul></div>
+    <h3>Your record</h3>
+    <div class="figs" id="meF"></div>
+    <ul class="tiers" id="meT"></ul>
+    <div class="row"><button class="main" id="sBack">Home</button><button id="sRe">Refresh</button></div>
+    <p class="small">Daily results are shared with everyone who can open this game. No names are shown. Free flights don't count. Your high score stays in this browser.</p>
+  </section>
+</main>
+</div>
+<script type="module">
+import {Q} from './questions.js';
+import {T,find,shuf,dayQ,clean,tally} from './rules.js';
+const $=i=>document.getElementById(i);
+const today=()=>{const d=new Date;return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const load=()=>{try{return JSON.parse(localStorage.getItem('parsec1'))||{}}catch{return{}}};
+let S={streak:0,best:0,last:0,h:{},free:0,...load()},G=null,end=0,left=25000,tick=0;
+const save=()=>{try{localStorage.setItem('parsec1',JSON.stringify(S))}catch{}};
+const ro=n=>String(n).replace(/\B(?=(\d{3})+$)/g,',');
+const pts=g=>g?g.r.reduce((s,x)=>s+(x.t<0?0:T[x.t][1]),0):0;
+// ---- Flight: one spring drives altitude, scenery, engine and counter ----
+const cv=$('sky'),c=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let goal=0,p=0,v=0,W=0,H=0,D=1,sx=0,sy=0,sc=0,jolt=0,prev=0,shown='';const puffs=[];
+const R=(a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(12);
+const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)),cl=(x,a,b)=>Math.min(b,Math.max(a,x)),TAU=Math.PI*2;
+const SKY=[[0,[196,88,96],[245,166,116]],[130,[158,68,102],[232,119,92]],[290,[84,40,92],[176,74,100]],[430,[42,31,70],[104,46,94]],[560,[17,30,46],[47,35,73]],[700,[10,22,32],[18,52,64]]];
+const mix=(a,b,k)=>a.map((x,i)=>x+(b[i]-x)*k),rgb=(a,o=1)=>`rgba(${a.map(Math.round)},${o})`;
+const stars=many(190,()=>({x:R(),y:R(),r:R()*1.5+.4,d:.08+R()*.3,q:R()*6})),dust=many(46,()=>({x:R(),y:R(),d:1.3+R()*1.6}));
+const clouds=many(30,i=>({p:30+i*8.5+R()*10,x:R(),w:.12+R()*.2,d:.7+R()*.7,s:R()*.006+.002})).sort((a,b)=>a.d-b.d);
+const rocks=many(42,()=>({p:455+R()*130,x:R(),r:7+R()*R()*44,d:.6+R()*.8,a:R()*6,s:(R()-.5)*.5,k:many(9,()=>.72+R()*.32)})).sort((a,b)=>a.d-b.d);
+const size=()=>{D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D};
+const Y=(q,d)=>H*.5+(p-q)*H*.012*d;
+const ball=(x,y,r,a,b,sh)=>{if(y<-r*2||y>H+r*2)return;const g=c.createLinearGradient(x-r,y-r,x+r,y+r);g.addColorStop(0,a);g.addColorStop(1,b);c.save();c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=g;c.fill();c.clip();c.beginPath();c.rect(x-r,y-r,r*2,r*2);c.arc(x-r*.32,y-r*.26,r*1.02,0,TAU,true);c.fillStyle=sh;c.fill();c.restore()};
+const ring=(x,y,r,front)=>{c.save();c.translate(x,y);c.rotate(-.3);c.beginPath();c.ellipse(0,0,r*1.9,r*.38,0,front?0:Math.PI,front?Math.PI:TAU);c.lineWidth=r*.13;c.strokeStyle=front?'#ffd9b5':'#c98a94';c.stroke();c.restore()};
+const dune=(y,a,f,o,col)=>{if(y-a>H)return;c.beginPath();c.moveTo(0,H+2);for(let x=0;x<=W+12;x+=12)c.lineTo(x,y+Math.sin(x*f+o)*a+Math.sin(x*f*2.3+o*2)*a*.35);c.lineTo(W+12,H+2);c.fillStyle=col;c.fill()};
+const bladeL=new Path2D('M-8-10-30-20-66-64-54-12-78 14-48 10-36 38-22 22-8 30Z'),bladeR=new Path2D('M8-10 30-20 66-64 54-12 78 14 48 10 36 38 22 22 8 30Z'),facetL=new Path2D('M-66-64-54-12-78 14-46 0-30-20Z'),facetR=new Path2D('M66-64 54-12 46 0 30-20Z'),spine=new Path2D('M0-48 11-30 17 8 10 44-10 44-17 8-11-30Z'),spineR=new Path2D('M0-48 11-30 17 8 10 44 0 44Z'),collar=new Path2D('M-17 8 0 18 17 8 14 24 0 32-14 24Z'),visor=new Path2D('M-10-27 0-19 10-27 8.5-20 0-11-8.5-20Z');
+const flame=(x,y,w,l,col)=>{c.beginPath();c.moveTo(x-w,y);c.quadraticCurveTo(x-w*.9,y+l*.5,x,y+l);c.quadraticCurveTo(x+w*.9,y+l*.5,x+w,y);c.fillStyle=col;c.fill()};
+const frame=now=>{const t=calm?0:now/1e3,dt=Math.min(.05,(now-prev)/1e3||0);prev=now;
+  if(calm){p=goal;v=0}else for(let i=0,h=dt/4;i<4;i++){v+=(5.3*(goal-p)-4.6*v)*h;p+=v*h} // critically damped: soft start, soft stop, safe to interrupt
+  if(Math.abs(goal-p)<.03&&Math.abs(v)<.1){p=goal;v=0}
+  const km=ro(Math.round(p*10));if(km!==shown)$('km').textContent=shown=km;
+  const vp=v*H*.012;c.setTransform(D,0,0,D,0,0);
+  let i=0;while(i<SKY.length-2&&p>SKY[i+1][0])i++;const A=SKY[i],B=SKY[i+1],k=cl((p-A[0])/(B[0]-A[0]),0,1),top=mix(A[1],B[1],k),bot=mix(A[2],B[2],k);
+  let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,rgb(top));g.addColorStop(1,rgb(bot));c.fillStyle=g;c.fillRect(0,0,W,H);
+  const M=Math.max(W,H*.8),far=cl((p-170)/220,0,1);
+  if(p>470){const a=cl((p-470)/160,0,1);for(const[x,q,r,col]of[[.8,640,.55,[47,122,134]],[.2,690,.6,[104,46,94]]]){const yy=Y(q,.35);g=c.createRadialGradient(x*W,yy,0,x*W,yy,r*M);g.addColorStop(0,rgb(col,.55*a));g.addColorStop(1,rgb(col,0));c.fillStyle=g;c.fillRect(0,0,W,H)}}
+  if(far)for(const s of stars){const y=(s.y*H+p*H*.012*s.d+t*3*s.d)%H,l=cl(Math.abs(vp)*s.d*.05,0,40);c.globalAlpha=far*(.65+.35*Math.sin(t*1.5+s.q));c.fillStyle='#fff4e6';c.beginPath();if(l<2)c.arc(s.x*W,y,s.r,0,TAU);else c.roundRect(s.x*W-s.r*.7,y-l,s.r*1.4,l,s.r*.7);c.fill()}
+  c.globalAlpha=1;
+  {const y=H*.4+p*H*.012*.32,r=M*.1;if(y<H+r){c.fillStyle='rgba(255,227,176,.22)';c.beginPath();c.arc(W*.72,y,r*1.35,0,TAU);c.fill();c.fillStyle='#ffe0ab';c.beginPath();c.arc(W*.72,y,r,0,TAU);c.fill()}}
+  ball(W*.86,Y(255,.45),M*.05,'#f1c3bd','#b77394','#7f4a78');
+  {const x=W*.66,y=Y(385,.5),r=M*.11;ring(x,y,r,0);ball(x,y,r,'#ffc9a0','#cf5f6c','#8d3a63');ring(x,y,r,1)}
+  ball(W*.24,Y(500,.4),M*.045,'#9fd8d6','#2f7a86','#17455a');ball(W*.9,Y(655,.45),M*.17,'#7fc9cf','#23606f','#0f3342');
+  const nearG=p<90;if(nearG){const b=H*.74;dune(b+p*H*.012*.7,H*.03,.004,1,'#d8694f');
+    const oy=b+p*H*.012*.8,ox=W*.83,u=M*.0011;c.save();c.translate(ox,oy);c.scale(u,u);c.fillStyle='#a8434a';c.fill(new Path2D('M-130 60V-20H-96V-54H-40V-20H20C28-84 100-84 108-20H140V60Z'));c.fillRect(-71,-120,6,70);c.beginPath();c.arc(-68,-128,30,0,Math.PI);c.fill();c.fillStyle='#f3a071';c.fillRect(-96,-58,56,8);c.fillRect(20,-22,88,7);c.restore();
+    dune(b+H*.06+p*H*.012*.95,H*.035,.0032,3,'#b34a45');dune(b+H*.15+p*H*.012*1.2,H*.03,.0045,5,'#7b2f45')}
+  for(const o of clouds){const y=Y(o.p,o.d);if(y<-90||y>H+90)continue;const w=o.w*M,x=((o.x+t*o.s)%1.4-.2)*W,q=w*.16;c.fillStyle=rgb(mix(bot,[255,226,200],.28+.2*o.d),.8);c.beginPath();c.roundRect(x-w/2,y-q/2,w,q,q/2);c.roundRect(x-w*.3,y-q*1.15,w*.5,q,q/2);c.roundRect(x-w*.12,y+q*.15,w*.52,q*.8,q*.4);c.fill()}
+  for(const o of rocks){const y=Y(o.p,o.d);if(y<-60||y>H+60)continue;c.save();c.translate(o.x*W,y);c.rotate(o.a+t*o.s);c.beginPath();o.k.forEach((m,j)=>c.lineTo(Math.cos(j/9*TAU)*o.r*m,Math.sin(j/9*TAU)*o.r*m));c.closePath();c.fillStyle=rgb(mix([70,52,92],[150,104,120],o.d-.5));c.fill();c.fillStyle='rgba(12,20,36,.28)';c.beginPath();c.arc(o.r*.2,o.r*.1,o.r*.28,0,TAU);c.fill();c.restore()}
+  const rush=cl(Math.abs(vp)/900,0,1);if(rush>.03)for(const s of dust){const span=H+300,y=((s.y*span+p*H*.012*s.d)%span)-150,l=20+rush*130*s.d*.6;c.fillStyle=`rgba(255,244,230,${rush*.32})`;c.beginPath();c.roundRect(s.x*W,y-l,2,l,1);c.fill()}
+  c.font='600 13px Sora,sans-serif';c.textAlign='right';c.textBaseline='middle';for(let q=50;q<=700;q+=50){const y=Y(q,1);if(y>110&&y<H-10){c.globalAlpha=cl((y-110)/60,0,.8);c.fillStyle='#fff';c.fillRect(W-26,y-1,26,2);c.fillText(ro(q*10),W-34,y)}}c.globalAlpha=1;
+  // Ship sits in the free space beside or above the panel and glides when that space changes
+  const b=$('panel').getBoundingClientRect(),side=W-b.right>250,tx=side?(b.right+W)/2-14:W*.5,ty=side?H*.5:cl((96+b.top)/2,120,H*.5),ts=side?cl((W-b.right)/250,1,1.6):cl((b.top-84)/170,.5,1.25),e=sc?1-Math.exp(-dt*4):1;
+  sx+=(tx-sx)*e;sy+=(ty-sy)*e;sc+=(ts-sc)*e;jolt=Math.max(0,jolt-dt*1.1);
+  const th=cl(vp/700,-.35,1.3),X=sx+Math.sin(t*.7)*9*sc+Math.sin(t*41)*jolt*7,Z=sy+Math.sin(t*1.1)*6*sc-th*16*sc,rot=Math.cos(t*.7)*.05+Math.sin(t*33)*jolt*.09;
+  if(!calm&&vp>60&&puffs.length<60)puffs.push({x:X+(Math.random()-.5)*8*sc,y:Z+62*sc,l:1,w:(Math.random()-.5)*26});
+  for(let j=puffs.length;j--;){const o=puffs[j];o.l-=dt*1.15;if(o.l<=0){puffs.splice(j,1);continue}o.y+=(90+vp*.55)*dt;o.x+=o.w*dt;c.fillStyle=`rgba(${120+o.l*135|0},${84+o.l*20|0},${92},${o.l*.34})`;c.beginPath();c.arc(o.x,o.y,(3+(1-o.l)*13)*sc,0,TAU);c.fill()}
+  c.save();c.translate(X,Z);c.rotate(rot);c.scale(sc*(1+Math.sin(t*.7)*.03),sc*(1+cl(th,0,1)*.05));
+  const f=(14+cl(th,0,1.3)*62)*(1+Math.sin(t*47)*.08)*(jolt?.3+.7*Math.abs(Math.sin(t*19)):1);for(const[x,y,w,m]of[[-24,26,5,.62],[24,26,5,.62],[0,46,8,1]]){flame(x,y,w,f*m+8,'#ff3b30');flame(x,y,w*.5,f*m*.6,'#ffe1d6')}
+  c.fillStyle='#11151d';c.fillRect(-30,20,12,9);c.fillRect(18,20,12,9);c.fillRect(-9,40,18,9);
+  c.lineJoin='round';c.lineWidth=1.6;c.strokeStyle='#a9b4c6';c.fillStyle='#343c4b';c.fill(bladeL);c.fillStyle='#222835';c.fill(bladeR);c.fillStyle='#66718a';c.fill(facetL);c.fillStyle='#434c5f';c.fill(facetR);c.stroke(bladeL);c.stroke(bladeR);
+  c.fillStyle='#ff3b30';c.fillRect(-67,-72,3,12);c.fillRect(64,-72,3,12);
+  c.fillStyle='#8a95aa';c.fill(spine);c.fillStyle='#566076';c.fill(spineR);c.stroke(spine);c.fillStyle='#1a1f2a';c.fill(collar);c.fill(new Path2D('M0-46 9-30 0-24-9-30Z'));c.fillStyle='#ff3b30';c.fill(visor);c.fillRect(-1.5,-4,3,10);c.restore();
+  requestAnimationFrame(frame)};
+addEventListener('resize',size);size();
+const view=v=>{if($(v).hidden)scrollTo(0,0);for(const x of['home','play','end','st'])$(x).hidden=x!==v};
+const fly=p=>{goal=p};
+const top=()=>Math.max(S.best,S.free),hiShow=()=>{$('hi').hidden=!top();$('hi').textContent='High score '+ro(top()*10)};
+const keep=()=>{if(G&&G.day){S.run=G;save()}};
+const home=()=>{clearInterval(tick);G=null;fly(0);view('home');const n=today(),done=S.done?.day===n,run=S.run?.day===n&&!done;
+  $('bDay').textContent=done?'See today\'s result':run?'Resume today\'s flight':'Today\'s flight';
+  const st=S.last>=n-1?S.streak:0;$('stats').textContent=top()?`Best daily flight: ${ro(S.best*10)}. Best free flight: ${ro(S.free*10)}. Streak: ${st}.`:'';hiShow()};
+const ask=()=>{view('play');$('res').hidden=true;$('ask').hidden=false;const i=G.r.length;$('q').textContent=Q[G.q[i]][0];
+  $('dots').innerHTML=G.q.map((_,k)=>`<i class="${k===i?'now':''}" style="${G.r[k]?'background:'+(G.r[k].t<0?'#b7a3b0':T[G.r[k].t][2]):''}"></i>`).join('');
+  $('ans').value='';$('msg').textContent='';fly(pts(G));left=25000;end=Date.now()+left;clearInterval(tick);tick=setInterval(beat,100);beat();$('ans').focus({preventScroll:true})};
+const beat=()=>{left=Math.max(0,end-Date.now());$('bar').style.transform=`scaleX(${left/25000})`;$('time').className=left<6000?'low':'';$('sec').textContent=Math.ceil(left/1000)+' seconds';if(!left)close(null)};
+const close=(e,typed)=>{if(!e)jolt=1;clearInterval(tick);G.r.push({t:e?e[1]:-1,a:e?e[0]:''});keep();show(typed)};
+const show=typed=>{view('play');const i=G.r.length-1,x=G.r[i],q=Q[G.q[i]];$('q').textContent=q[0];$('ask').hidden=true;$('res').hidden=false;
+  $('dots').innerHTML=G.r.map(y=>`<i style="background:${y.t<0?'#b7a3b0':T[y.t][2]}"></i>`).join('')+'<i></i>'.repeat(6-i);
+  $('got').style.background=x.t<0?'#6b4f68':T[x.t][2];$('gp').textContent=x.t<0?'0':'+'+T[x.t][1];$('gt').textContent=x.t<0?'No answer':T[x.t][0];$('ga').textContent=x.a||'The hyperdrive sputters';
+  const deep=q[6].split(';'),d=deep[(G.q[i]*7+i+today())%deep.length].split('|')[0],k=q[7].split('|')[0];
+  $('more').textContent=x.t===5?'You found the rarest pick on this prompt.':(d===x.a?'':`From the Unknown Regions: ${d}. `)+`The under-twelve pick: ${k}.`;
+  $('next').textContent=i===6?'See result':'Next';fly(pts(G));$('next').focus({preventScroll:true})};
+const finish=()=>{const p=pts(G),n=today(),old=top(),seen=G.end;G.end=1;if(G.day&&S.done?.day!==G.day){S.streak=S.last===G.day-1?S.streak+1:1;S.last=G.day;S.best=Math.max(S.best,p);S.done=G;S.run=null;S.h[G.day]=pack(G);save()}
+  if(!G.day&&!seen&&p>S.free){S.free=p;save()}const rec=!seen&&p>old;hiShow();
+  view('end');fly(p);$('eh').textContent=(rec?'New high score: ':'You flew ')+ro(p*10)+' parsecs';
+  $('sum').innerHTML=G.r.map((x,i)=>`<li><i style="background:${x.t<0?'#b7a3b0':T[x.t][2]}"></i><span>${x.a||'No answer'}<small>${Q[G.q[i]][0]}</small></span><b>${x.t<0?0:T[x.t][1]}</b></li>`).join('');
+  $('en').textContent=G.day?`Streak: ${S.streak}. New prompts at midnight, your time.`:`Free flight best: ${ro(S.free*10)} parsecs.`;$('copy').textContent='Copy result';$('cmpB').hidden=!G.day;$('cmp').hidden=!G.day;if(G.day){const d=G.day;$('cmp').textContent='Checking other pilots…';sync(d).then(()=>{$('cmp').textContent=verdict(versus(d))})}};
+// ---- Shared stats: one document per player, plays/<id> = {h:{day:{p,r:[{q,t,a}]}}} ----
+const pack=g=>({p:pts(g),r:g.r.map((x,i)=>({q:g.q[i],t:x.t,a:x.a}))});
+if(S.done&&!S.h[S.done.day]){S.h[S.done.day]=pack(S.done);save()}
+const wait=(x,ms=10000)=>Promise.race([x,new Promise((_,n)=>setTimeout(()=>n(Error('timeout')),ms))]);
+// Two back ends: the claude.ai artifact database, or this site's own /api
+const onClaude=!!window.claude?.use;
+const link=(async()=>{if(!onClaude)return null;try{const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);const id=db&&user&&await user.id();return id?{db,id}:null}catch{return null}})();
+const others={};let live=false,saved=true,busy=null,crew=[];
+const viaClaude=async()=>{const L=await wait(link);if(!L)throw Error('offline');
+  const ref=L.db.doc('plays/'+L.id),snap=await wait(ref.get()),doc=snap.exists?snap.data():{},was=doc.h||{},all={...S.h,...clean(was)};
+  const num=x=>Number.isInteger(x)&&x>0&&x<=700?x:0;S.best=Math.max(S.best,num(doc.best));S.free=Math.max(S.free,num(doc.free));
+  if(!snap.metadata?.fromCache){const keys=Object.keys(all).sort().slice(-60);if(keys.some(k=>!was[k])||top()&&(S.best!==num(doc.best)||S.free!==num(doc.free)))try{await wait(ref.set({h:Object.fromEntries(keys.map(k=>[k,all[k]])),best:S.best,free:S.free}));saved=true}catch{saved=false}}
+  S.h=all;save();hiShow();const col=await wait(L.db.collection('plays').get());crew=col.docs.filter(d=>d.id!==L.id).map(d=>clean(d.data().h))};
+const viaApi=async d=>{if(!S.id){S.id=crypto.randomUUID();save()}const me=S.h[d];
+  const x=await wait(fetch('/api/day',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({day:d,id:S.id,r:me?me.r.map(y=>({q:y.q,a:y.a})):null})}));
+  if(!x.ok)throw Error(x.status);const o=await x.json();saved=!me||o.saved;others[d]=o};
+const sync=async d=>{while(busy)await busy;busy=(async()=>{try{await(onClaude?viaClaude():viaApi(d));live=true}catch{live=false}})();await busy;busy=null};
+const versus=d=>{const me=S.h[d],o=onClaude?tally(crew.map(h=>h[d]).filter(Boolean)):others[d]||tally([]);let below=0;if(me)for(const[p,c]of Object.entries(o.scores))if(+p<me.p)below+=c;return{me,o,beat:me&&o.n?Math.round(below/o.n*100):null}};
+const verdict=x=>!live?(onClaude?'Shared results aren\'t reachable right now. Open the game signed in to claude.ai to compare.':'Shared results aren\'t reachable right now. Try again in a moment.'):!x.me?(x.o.n?`${x.o.n} ${x.o.n>1?'pilots':'pilot'} flew. Fly it yourself to compare.`:'No flights logged.'):!x.o.n?'You\'re the first pilot here. Others will show up once they fly.'+(saved?'':' Your own result wasn\'t shared.'):`You flew farther than ${x.beat}% of ${x.o.n} other ${x.o.n>1?'pilots':'pilot'}.`+(saved?'':' Your own result wasn\'t shared.');
+let sd=0;const dayText=d=>d===today()?'Today':d===today()-1?'Yesterday':new Date(d*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});
+const figs=a=>a.map(([n,l])=>`<div><div class="num">${n}</div><span>${l}</span></div>`).join(''),avg=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length):0;
+const draw=()=>{const x=versus(sd),P=Object.entries(x.o.scores).map(([v,k])=>[+v,k]);if(x.me)P.push([x.me.p,1]);const n=P.reduce((s,y)=>s+y[1],0),bins=Array(7).fill(0);P.forEach(([v,k])=>bins[Math.min(6,Math.floor(v/100))]+=k);const mx=Math.max(1,...bins),mine=x.me?Math.min(6,Math.floor(x.me.p/100)):-1;
+  $('dName').textContent=dayText(sd);$('dNext').disabled=sd>=today();$('dPrev').disabled=sd<=today()-29;$('sMsg').textContent=verdict(x);
+  $('hist').hidden=$('dayF').hidden=!n;$('hist').setAttribute('aria-label','Pilots by distance: '+bins.map((b,i)=>`${i},000 to ${i+1},000 parsecs: ${b}`).join(', '));
+  $('hist').innerHTML=bins.map((b,i)=>`<div class="${i===mine?'you':''}">${i===mine?(b>1?'You +'+(b-1):'You'):b||''}<i style="height:${4+b/mx*90}px"></i>${i}k+</div>`).join('');
+  $('dayF').innerHTML=figs([[x.me?ro(x.me.p*10):'–','your parsecs'],[ro(Math.round(P.reduce((s,y)=>s+y[0]*y[1],0)/(n||1)*10)),'average'],[ro(Math.max(0,...P.map(y=>y[0]))*10),'farthest'],[n,n===1?'pilot':'pilots']]);
+  $('sPr').hidden=!x.me;if(x.me)$('sQ').innerHTML=x.me.r.map(m=>{if(m.q<0)return'';const w=x.o.prompts[m.q],k=m.a&&w?.ans[m.a]||0,cnt=w?.ans||{};const topA=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+    return`<li><i style="background:${m.t<0?'#b7a3b0':T[m.t][2]}"></i><span>${m.a||'No answer'}<small>${Q[m.q][0]}</small>${w?`<small>${m.a?Math.round(k/w.n*100)+'% gave the same answer. ':''}${topA?'Most common: '+topA[0].replace(/[&<>]/g,''):'Nobody else got one'}</small>`:''}</span><b>${m.t<0?0:T[m.t][1]}${w?` vs ${Math.round(w.sum/w.n)} avg`:''}</b></li>`}).join('');
+  const H=Object.values(S.h),hp=H.map(y=>y.p),tc=T.map((_,i)=>H.reduce((s,y)=>s+y.r.filter(z=>z.t===i).length,0)),tm=Math.max(1,...tc);
+  $('meF').innerHTML=figs([[H.length,H.length===1?'flight':'flights'],[ro(avg(hp)*10),'average'],[ro(top()*10),'high score'],[S.last>=today()-1?S.streak:0,'day streak']]);
+  $('meT').innerHTML=T.map((t,i)=>`<li><span>${t[0]}</span><b style="width:${tc[i]/tm*100}%;background:${t[2]}"></b><span>${tc[i]}</span></li>`).join('')};
+const stats=async(d=today())=>{clearInterval(tick);sd=d;view('st');draw();$('sMsg').textContent='Checking other pilots…';await sync(d);if(sd===d&&!$('st').hidden)draw()};
+const step=()=>G.r.length>6?finish():ask();
+const free=()=>{G={q:shuf(Math.random).slice(0,7),r:[],day:0};ask()};
+$('tiers').innerHTML=T.map(t=>`<li><span>${t[0]}</span><b style="width:${t[1]}%;background:${t[2]}"></b><span>${t[1]}</span></li>`).join('');
+$('bDay').onclick=()=>{const n=today();if(S.done?.day===n){G=S.done;finish()}else{G=S.run?.day===n?S.run:{q:dayQ(n),r:[],day:n};keep();step()}};
+$('bFree').onclick=$('again').onclick=free;$('back').onclick=$('sBack').onclick=home;$('bStats').onclick=()=>stats();$('cmpB').onclick=()=>stats(G.day);$('sRe').onclick=()=>stats(sd);$('dPrev').onclick=()=>stats(sd-1);$('dNext').onclick=()=>stats(sd+1);$('next').onclick=step;$('skip').onclick=()=>close(null);
+$('f').onsubmit=e=>{e.preventDefault();const v=$('ans').value.trim();if(!v||Date.now()>end)return;const a=find(G.q[G.r.length],v);if(a)close(a);else{$('msg').textContent=`“${v}” isn't on the list. Try another.`;$('ans').select()}};
+$('copy').onclick=async()=>{const s=`Twelve Parsecs${G.day?' '+new Date(G.day*864e5).toLocaleDateString('en-GB',{timeZone:'UTC'}):' (free flight)'}\n${G.r.map(x=>x.t<0?'⬛':T[x.t][3]).join('')}\n${ro(pts(G)*10)} / 7,000 parsecs`;try{await navigator.clipboard.writeText(s);$('copy').textContent='Copied'}catch{$('en').textContent=s}};
+const start=d=>{home();requestAnimationFrame(frame);if(d?.v==='st')stats();else if(d?.G){G=d.G;if(d.v==='end')finish();else if(d.v==='res')show();else if(d.v==='ask'){ask();end=Date.now()+d.left;$('ans').value=d.t||''}p=goal}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({G,left,t:$('ans').value,v:!$('st').hidden?'st':!G?'home':!$('end').hidden?'end':$('ask').hidden?'res':'ask'}));
+hot?.ready?hot.ready(start):start(hot?.data);
+</script>
+</body>
+</html>
