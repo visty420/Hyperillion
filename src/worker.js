@@ -57,6 +57,12 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/' + GOOGLE) return new Response('google-site-verification: ' + GOOGLE, {headers: {'content-type': 'text/html; charset=utf-8'}});
+    // Crawler files only: note which bot asked and what it got. No player requests are logged.
+    if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') {
+      const res = await env.ASSETS.fetch(req);
+      console.log(JSON.stringify({path: url.pathname, method: req.method, status: res.status, agent: req.headers.get('user-agent')}));
+      return res;
+    }
     if (url.pathname !== '/api/day') return url.pathname.startsWith('/api/') ? json({error: 'not found'}, 404) : env.ASSETS.fetch(req);
     if (req.method !== 'POST') return json({error: 'use POST'}, 405);
     const {success} = await env.LIMIT.limit({key: req.headers.get('cf-connecting-ip') || 'local'});
