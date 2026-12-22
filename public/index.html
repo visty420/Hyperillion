@@ -35,7 +35,7 @@ header p{font-size:14px}
 #dist{text-align:right}
 #dist .num{font-size:clamp(24px,5vw,44px);font-variant-numeric:tabular-nums}
 #panel{background:var(--bone);border-radius:22px;padding:clamp(18px,3vw,32px);width:min(100%,620px);margin-top:clamp(150px,27vh,230px);box-shadow:0 10px 0 #2b153155;transition:opacity .35s,transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s}
-#panel.away{opacity:0;visibility:hidden;transform:translateY(46px);transition:opacity .25s,transform .35s ease-in,visibility 0s .3s}
+#panel.away{opacity:0;visibility:hidden;transform:scale(.96);transition:opacity .25s,transform .35s ease-in,visibility 0s .3s}
 #skipF{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;border-color:#ffffff88;background:#2b153166;min-height:44px;padding:9px 18px;font-size:14px}
 </style>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -46,6 +46,7 @@ header p{font-size:14px}
 </header>
 <style>
 @keyframes in{from{opacity:0;transform:translateY(12px)}}#panel section,#ask,#res{animation:in .45s cubic-bezier(.2,.7,.2,1)}
+#bMove{margin-top:12px;border:0;padding:8px 0;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #panel h2{font-size:clamp(22px,4vw,32px)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .dots{display:flex;gap:6px;margin-bottom:16px}.dots i{flex:1;height:8px;border-radius:4px;background:var(--line)}.dots i.now{background:var(--ink)}
@@ -65,6 +66,7 @@ input{flex:1 1 220px;font:600 18px Sora,sans-serif;padding:12px 14px;min-height:
     <h2>The rarer your answer, the farther you fly</h2>
     <p class="lead">Seven prompts, 25 seconds each. Your first accepted answer counts. If one isn't recognised, keep trying until the clock runs out.</p>
     <div class="row"><button class="main" id="bDay">Today's flight</button><button id="bFree">Free flight</button><button id="bStats">Stats</button></div>
+    <button id="bMove" aria-pressed="true"></button>
     <ul class="tiers" id="tiers"></ul>
     <p class="small" id="stats"></p>
     <p class="small">Rarity is hand-estimated, not counted from other players. Small typos are fine. Unofficial, not affiliated with Lucasfilm or Disney.</p>
@@ -124,7 +126,9 @@ const save=()=>{try{localStorage.setItem('parsec1',JSON.stringify(S))}catch{}};
 const ro=n=>String(n).replace(/\B(?=(\d{3})+$)/g,',');
 const pts=g=>g?g.r.reduce((s,x)=>s+(x.t<0?0:T[x.t][1]),0):0;
 // ---- Flight: one spring drives altitude, scenery, engine and counter ----
-const cv=$('sky'),c=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cv=$('sky'),c=cv.getContext('2d');
+// Follows the system's reduced-motion setting until the player chooses for themselves
+let calm=typeof S.calm==='boolean'?S.calm:matchMedia('(prefers-reduced-motion:reduce)').matches;
 let goal=0,p=0,v=0,W=0,H=0,D=1,sx=0,sy=0,sc=0,jolt=0,prev=0,shown='';const puffs=[];
 const R=(a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(12);
 const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)),cl=(x,a,b)=>Math.min(b,Math.max(a,x)),TAU=Math.PI*2;
@@ -254,7 +258,7 @@ const step=()=>G.r.length>6?finish():ask();
 const free=()=>{G={q:shuf(Math.random).slice(0,7),r:[],day:0};ask()};
 $('tiers').innerHTML=T.map(t=>`<li><span>${t[0]}</span><b style="width:${t[1]}%;background:${t[2]}"></b><span>${t[1]}</span></li>`).join('');
 $('bDay').onclick=()=>{const n=today();if(S.done?.day===n){G=S.done;finish()}else{G=S.run?.day===n?S.run:{q:dayQ(n),r:[],day:n};keep();step()}};
-$('bFree').onclick=$('again').onclick=free;$('back').onclick=$('sBack').onclick=home;$('bStats').onclick=()=>stats();$('cmpB').onclick=()=>stats(G.day);$('sRe').onclick=()=>stats(sd);$('dPrev').onclick=()=>stats(sd-1);$('dNext').onclick=()=>stats(sd+1);$('next').onclick=step;$('skip').onclick=()=>close(null);$('skipF').onclick=()=>{if(F)F.fast=true};addEventListener('keydown',e=>{if(F&&(e.key==='Enter'||e.key===' '||e.key==='Escape')&&!e.repeat&&F.at&&performance.now()-F.at>250){e.preventDefault();F.fast=true}});
+$('bFree').onclick=$('again').onclick=free;$('back').onclick=$('sBack').onclick=home;const moveText=()=>{$('bMove').textContent='Flight animation: '+(calm?'off. Turn on':'on. Turn off');$('bMove').setAttribute('aria-pressed',!calm)};moveText();$('bMove').onclick=()=>{calm=S.calm=!calm;save();moveText()};$('bStats').onclick=()=>stats();$('cmpB').onclick=()=>stats(G.day);$('sRe').onclick=()=>stats(sd);$('dPrev').onclick=()=>stats(sd-1);$('dNext').onclick=()=>stats(sd+1);$('next').onclick=step;$('skip').onclick=()=>close(null);$('skipF').onclick=()=>{if(F)F.fast=true};addEventListener('keydown',e=>{if(F&&(e.key==='Enter'||e.key===' '||e.key==='Escape')&&!e.repeat&&F.at&&performance.now()-F.at>250){e.preventDefault();F.fast=true}});
 $('f').onsubmit=e=>{e.preventDefault();const v=$('ans').value.trim();if(!v||Date.now()>end)return;const a=find(G.q[G.r.length],v);if(a)close(a);else{$('msg').textContent=`“${v}” isn't on the list. Try another.`;$('ans').select()}};
 $('copy').onclick=async()=>{const s=`Hyperillion${G.day?' '+new Date(G.day*864e5).toLocaleDateString('en-GB',{timeZone:'UTC'}):' (free flight)'}\n${G.r.map(x=>x.t<0?'⬛':T[x.t][3]).join('')}\n${ro(pts(G)*10)} / 7,000 parsecs`;try{await navigator.clipboard.writeText(s);$('copy').textContent='Copied'}catch{$('en').textContent=s}};
 const start=d=>{home();requestAnimationFrame(frame);if(d?.v==='st')stats();else if(d?.G){G=d.G;if(d.v==='end')finish();else if(d.v==='res')show();else if(d.v==='ask'){ask();end=Date.now()+d.left;$('ans').value=d.t||''}p=goal}};
